@@ -143,29 +143,59 @@
   function roundedRect(c,x,y,w,h,r) {c.beginPath();c.roundRect(x,y,w,h,r);}
   function drawBackground() {
     const d=world?world.data:levelData[0];
-    const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,d.sky[0]);grad.addColorStop(1,d.sky[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-    // Soft aurora ribbons
-    ctx.save();ctx.globalAlpha=.14;for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(0,115+j*35);for(let x=0;x<=W+20;x+=20)ctx.lineTo(x,95+j*45+Math.sin(x*.008+j*1.6)*27+Math.sin(x*.017+j)*9);ctx.lineTo(W,0);ctx.lineTo(0,0);ctx.closePath();ctx.fillStyle=['#c6b7ff','#83e4cf','#ffd99a'][j];ctx.fill();}ctx.restore();
-    // Distant stars
-    for(let i=0;i<55;i++){const x=((i*173+22-camera*.12)%(W+40)+W+40)%(W+40)-20,y=(i*71+28)%255;ctx.globalAlpha=.24+(i%4)*.1;ctx.fillStyle=i%6===0?'#ffe6ac':'#f2efff';ctx.beginPath();ctx.arc(x,y,i%7===0?1.7:1,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-    // Far mountain silhouettes
-    for(let layer=0;layer<2;layer++){const parallax=layer?.22:.12,base=370+layer*41;ctx.beginPath();ctx.moveTo(0,H);for(let x=-50;x<W+80;x+=105){let px=x-((camera*parallax)%105);let peak=base-55-(Math.sin((x+layer*70)*.024)+1)*26;ctx.lineTo(px,base);ctx.lineTo(px+50,peak);ctx.lineTo(px+105,base);}ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=layer?'#343e69':'#394568';ctx.fill();}
-    // floating cloud islands, slow parallax
-    for(let i=0;i<7;i++){let x=((i*203-camera*.3)%(W+220)+W+220)%(W+220)-100,y=295+(i%3)*42;ctx.fillStyle='#dbd5ff17';ctx.beginPath();ctx.ellipse(x,y,42,9,0,0,Math.PI*2);ctx.ellipse(x-12,y-6,17,12,0,0,Math.PI*2);ctx.ellipse(x+9,y-7,21,14,0,0,Math.PI*2);ctx.fill();}
+    const theme=level;
+    const sky=ctx.createLinearGradient(0,0,0,H);
+    if(theme===0){sky.addColorStop(0,'#8ec9d8');sky.addColorStop(.55,'#c8bdd4');sky.addColorStop(1,'#f1bd9b');}
+    else if(theme===1){sky.addColorStop(0,'#56679a');sky.addColorStop(.48,'#aa7891');sky.addColorStop(1,'#edaa86');}
+    else{sky.addColorStop(0,'#151943');sky.addColorStop(.58,'#2d3165');sky.addColorStop(1,'#75608b');}
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+
+    // Sol o luna con halo volumétrico.
+    ctx.save();const celestialX=theme===2?760:810,celestialY=theme===0?105:theme===1?135:92;
+    const halo=ctx.createRadialGradient(celestialX,celestialY,4,celestialX,celestialY,theme===2?52:82);
+    halo.addColorStop(0,theme===2?'#f1eaffcc':'#fff4bdff');halo.addColorStop(.15,theme===2?'#cdd8ff55':'#ffdca855');halo.addColorStop(1,'#ffffff00');ctx.fillStyle=halo;ctx.beginPath();ctx.arc(celestialX,celestialY,84,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=theme===2?'#dde7ff':'#fff1ad';ctx.beginPath();ctx.arc(celestialX,celestialY,theme===2?22:27,0,Math.PI*2);ctx.fill();if(theme===2){ctx.fillStyle='#29305d';ctx.beginPath();ctx.arc(celestialX+10,celestialY-7,21,0,Math.PI*2);ctx.fill();}ctx.restore();
+
+    // Nubes iluminadas, con sombra inferior y parallax suave.
+    for(let i=0;i<8;i++){const x=((i*181-camera*.16)%(W+260)+W+260)%(W+260)-130,y=130+(i*53)%215;
+      ctx.save();ctx.globalAlpha=theme===2?.18:.52;ctx.fillStyle=theme===1?'#ffe1ca':'#f3f2e8';ctx.beginPath();ctx.ellipse(x,y+10,48,10,-.04,0,Math.PI*2);ctx.fill();ctx.fillStyle=theme===2?'#aeb7de':'#fffaf1';ctx.beginPath();ctx.ellipse(x-18,y,19,13,0,0,Math.PI*2);ctx.ellipse(x+5,y-8,26,18,0,0,Math.PI*2);ctx.ellipse(x+34,y+1,20,12,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+
+    // Auroras o polvo atmosférico, según el mundo.
+    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=theme===2?.42:.16;
+    for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(-30,70+j*46);for(let x=-30;x<=W+30;x+=30)ctx.lineTo(x,78+j*52+Math.sin(x*.007+j*1.7)*24+Math.sin(x*.019+j)*8);ctx.lineTo(W+30,theme===2?210+j*25:10);ctx.lineTo(-30,10);ctx.closePath();ctx.fillStyle=['#91dfbd','#b4a0ff','#ffd79a'][j];ctx.fill();}ctx.restore();
+
+    // Estrellas visibles en atardecer y noche.
+    if(theme>=1)for(let i=0;i<theme===2?72:24;i++){const x=((i*137+31-camera*.09)%(W+30)+W+30)%(W+30)-15,y=(i*83+19)%280;ctx.globalAlpha=theme===2?.75:.38;ctx.fillStyle=i%8===0?'#ffe9b0':'#edf1ff';ctx.beginPath();ctx.arc(x,y,i%9===0?1.8:.9,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+
+    // Montañas a dos profundidades.
+    for(let layer=0;layer<3;layer++){const parallax=[.08,.15,.24][layer],base=390+layer*30,amp=38+layer*18;ctx.beginPath();ctx.moveTo(-100,H);
+      for(let sx=-150;sx<W+180;sx+=118){const px=sx-((camera*parallax)%118);const peak=base-amp-(Math.sin((sx+layer*91)*.014)+1)*18;ctx.lineTo(px,base);ctx.lineTo(px+58,peak);ctx.lineTo(px+118,base);}
+      ctx.lineTo(W+100,H);ctx.closePath();ctx.fillStyle=theme===0?(layer===0?'#718f8d':layer===1?'#5f7d82':'#4f6a75'):theme===1?(layer===0?'#5a657e':layer===1?'#494f70':'#393f62'):(layer===0?'#363d6d':layer===1?'#2d345f':'#232b53');ctx.fill();
+      ctx.fillStyle='#ffffff16';ctx.beginPath();for(let sx=-150;sx<W+180;sx+=118){const px=sx-((camera*parallax)%118);ctx.moveTo(px+58,base-amp-(Math.sin((sx+layer*91)*.014)+1)*18);ctx.lineTo(px+58+23,base-8);ctx.lineTo(px+58,base-19);ctx.lineTo(px+58-16,base-8);ctx.closePath();}ctx.fill();}
+
+    // Hojas, cristales o fragmentos de aurora como objetos cercanos.
+    for(let i=0;i<12;i++){const x=((i*151-camera*.38)%(W+180)+W+180)%(W+180)-90,y=315+(i*47)%145;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(player.anim*.35+i)*.12);ctx.globalAlpha=theme===2?.44:.22;ctx.fillStyle=d.accent;ctx.beginPath();if(theme===1){ctx.moveTo(0,-10);ctx.lineTo(7,1);ctx.lineTo(0,12);ctx.lineTo(-7,1);}else{ctx.ellipse(0,0,10,4,i*.8,0,Math.PI*2);}ctx.fill();ctx.restore();}
   }
   function drawPlatform(p,accent) {
     const x=p.x-camera;if(x+p.w< -10||x>W+10)return;
-    ctx.fillStyle='#10183255';roundedRect(ctx,x+3,p.y+5,p.w,p.h,5);ctx.fill();
-    const g=ctx.createLinearGradient(0,p.y,0,p.y+p.h);g.addColorStop(0,'#647995');g.addColorStop(1,'#293957');ctx.fillStyle=g;roundedRect(ctx,x,p.y,p.w,p.h,5);ctx.fill();
-    ctx.fillStyle=accent;roundedRect(ctx,x,p.y,p.w,4,3);ctx.fill();
-    ctx.fillStyle='#d9edff33';for(let i=12;i<p.w-5;i+=25){ctx.fillRect(x+i,p.y+8,7,2);}
+    ctx.save();ctx.shadowColor='#0a1233';ctx.shadowBlur=12;ctx.shadowOffsetY=7;
+    ctx.fillStyle='#10183255';roundedRect(ctx,x+4,p.y+5,p.w,p.h,7);ctx.fill();ctx.restore();
+    const g=ctx.createLinearGradient(0,p.y,0,p.y+p.h);g.addColorStop(0,level===1?'#91b8ce':level===2?'#7180a8':'#91a9a0');g.addColorStop(.24,level===1?'#567891':level===2?'#4f5e87':'#617f82');g.addColorStop(1,'#263552');ctx.fillStyle=g;roundedRect(ctx,x,p.y,p.w,p.h,7);ctx.fill();
+    ctx.fillStyle=accent;ctx.globalAlpha=.88;roundedRect(ctx,x,p.y,p.w,5,4);ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle='#edfaff55';roundedRect(ctx,x+7,p.y+2,p.w-14,2,2);ctx.fill();
+    ctx.strokeStyle='#c8d7ea25';ctx.lineWidth=1;for(let i=12;i<p.w-5;i+=24){ctx.beginPath();ctx.moveTo(x+i,p.y+8);ctx.lineTo(x+i+9,p.y+11);ctx.lineTo(x+i+5,p.y+14);ctx.stroke();}
   }
   function drawWorld() {
     const d=world.data;drawBackground();
     // Background firefly motes
     for(let i=0;i<18;i++){let x=((i*119-camera*.46)%(W+50)+W+50)%(W+50);let y=260+(i*67)%200+Math.sin(player.anim*1.4+i)*7;ctx.globalAlpha=.26+.25*Math.sin(player.anim*2+i);ctx.fillStyle=d.accent;ctx.beginPath();ctx.arc(x,y,1.4,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
-    // ground segments
-    for(const p of world.solids){const x=p.x-camera;if(x+p.w<0||x>W)continue;const g=ctx.createLinearGradient(0,FLOOR,0,H);g.addColorStop(0,d.ground);g.addColorStop(1,'#202c49');ctx.fillStyle=g;ctx.fillRect(x,FLOOR,p.w,H-FLOOR);ctx.fillStyle=d.accent;ctx.fillRect(x,FLOOR,p.w,4);for(let tx=x+12;tx<x+p.w;tx+=32){ctx.fillStyle='#ffffff12';ctx.fillRect(tx,FLOOR+17+(Math.floor(tx/32)%3)*13,12,2);}for(let tx=x+22;tx<x+p.w;tx+=72){ctx.fillStyle='#bdd3d622';ctx.beginPath();ctx.arc(tx,FLOOR+28,2,0,Math.PI*2);ctx.fill();}}
+    // ground segments: borde iluminado, pared estratificada y sombra al fondo.
+    for(const p of world.solids){const x=p.x-camera;if(x+p.w<0||x>W)continue;
+      ctx.save();ctx.shadowColor='#08102f99';ctx.shadowBlur=10;ctx.shadowOffsetY=-3;
+      const g=ctx.createLinearGradient(0,FLOOR,0,H);g.addColorStop(0,level===0?'#789a8d':level===1?'#67849a':'#62719a');g.addColorStop(.13,d.ground);g.addColorStop(1,'#1b2947');ctx.fillStyle=g;ctx.fillRect(x,FLOOR,p.w,H-FLOOR);ctx.restore();
+      ctx.fillStyle=d.accent;ctx.globalAlpha=.9;ctx.fillRect(x,FLOOR,p.w,5);ctx.fillStyle='#eefcff55';ctx.fillRect(x+5,FLOOR+2,p.w-10,2);ctx.globalAlpha=1;
+      for(let tx=x+12;tx<x+p.w;tx+=34){const band=(Math.floor(tx/34)%3)*12;ctx.fillStyle='#ffffff12';ctx.fillRect(tx,FLOOR+19+band,14,3);ctx.fillStyle='#0d183755';ctx.beginPath();ctx.moveTo(tx+8,FLOOR+30+band);ctx.lineTo(tx+19,FLOOR+38+band);ctx.lineTo(tx+15,FLOOR+49+band);ctx.closePath();ctx.fill();}
+      const rim=ctx.createLinearGradient(x,FLOOR,x+p.w,FLOOR);rim.addColorStop(0,'#ffffff00');rim.addColorStop(.5,'#ffffff22');rim.addColorStop(1,'#ffffff00');ctx.fillStyle=rim;ctx.fillRect(x,FLOOR,p.w,12);}
     world.platforms.forEach(p=>drawPlatform(p,d.accent));
     // Exit arch
     const gx=world.exit-camera;ctx.save();ctx.shadowColor=d.accent;ctx.shadowBlur=17;ctx.strokeStyle=d.accent;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(gx,FLOOR);ctx.lineTo(gx,410);ctx.quadraticCurveTo(gx+24,373,gx+48,410);ctx.lineTo(gx+48,FLOOR);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#f9f2d2';ctx.font='18px sans-serif';ctx.fillText('✦',gx+15,420);ctx.restore();
