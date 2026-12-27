@@ -185,17 +185,55 @@
   function drawPlayer(){
     const x=player.x-camera,y=player.y, blink=player.invuln>0&&Math.floor(player.invuln*13)%2===0;if(blink)return;
     const bob=player.grounded?Math.sin(player.anim*13)*1.5:0;ctx.save();ctx.translate(x+player.w/2,y+player.h/2+bob);ctx.scale(player.facing,1);
-    if(player.power){ctx.globalAlpha=.35;ctx.fillStyle=powers[player.power].color;ctx.beginPath();ctx.arc(0,0,24+Math.sin(player.anim*5)*2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
-    // little comet cape
-    if(Math.abs(player.vx)>50){ctx.fillStyle=player.power?powers[player.power].color:'#c0aaff';ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(-9,2);ctx.quadraticCurveTo(-25,6+Math.sin(player.anim*18)*4,-28,15);ctx.quadraticCurveTo(-16,11,-8,12);ctx.fill();ctx.globalAlpha=1;}
-    // body
-    const body=ctx.createLinearGradient(-10,-15,9,16);body.addColorStop(0,'#fff7fa');body.addColorStop(.6,'#f1d5ed');body.addColorStop(1,'#d59be3');ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(0,1,14,17,0,0,Math.PI*2);ctx.fill();
-    // star tuft
-    ctx.fillStyle=player.power?powers[player.power].color:'#ffd989';ctx.beginPath();ctx.moveTo(-6,-13);ctx.lineTo(-11,-23);ctx.lineTo(-1,-18);ctx.lineTo(5,-25);ctx.lineTo(5,-15);ctx.lineTo(12,-12);ctx.closePath();ctx.fill();
-    // face
+    const power=player.power, pc=power?powers[power].color:'#ffd989';
+    if(power){ctx.globalAlpha=.35;ctx.fillStyle=pc;ctx.beginPath();ctx.arc(0,0,24+Math.sin(player.anim*5)*2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+
+    // Capa/capa de energía que cambia con cada poder.
+    if(Math.abs(player.vx)>50){ctx.fillStyle=pc;ctx.globalAlpha=.7;ctx.beginPath();ctx.moveTo(-9,2);ctx.quadraticCurveTo(-25,6+Math.sin(player.anim*18)*4,-28,15);ctx.quadraticCurveTo(-16,11,-8,12);ctx.fill();ctx.globalAlpha=1;}
+
+    // Disfraz: CHISPA = llama; BURBUJA = casco de burbujas; RÁFAGA = casco de hojas.
+    if(power==='ember'){
+      ctx.fillStyle='#ffb36f';ctx.beginPath();ctx.moveTo(-11,-12);ctx.quadraticCurveTo(-18,-23,-7,-22);ctx.quadraticCurveTo(-4,-34,2,-25);ctx.quadraticCurveTo(10,-34,10,-18);ctx.quadraticCurveTo(15,-14,10,-9);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#fff0a8';ctx.beginPath();ctx.moveTo(-5,-14);ctx.quadraticCurveTo(-8,-21,-2,-25);ctx.quadraticCurveTo(1,-19,5,-14);ctx.closePath();ctx.fill();
+    } else if(power==='bubble'){
+      ctx.strokeStyle='#c8faff';ctx.lineWidth=2;ctx.fillStyle='#72e4ee55';ctx.beginPath();ctx.arc(0,-10,17,Math.PI*.98,Math.PI*2.02);ctx.quadraticCurveTo(17,-1,13,8);ctx.quadraticCurveTo(0,1,-13,8);ctx.quadraticCurveTo(-17,-1,-17,-10);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-7,-20,2.5,0,Math.PI*2);ctx.arc(8,-17,1.8,0,Math.PI*2);ctx.fill();
+    } else if(power==='gale'){
+      ctx.fillStyle='#a8ed9c';ctx.beginPath();ctx.moveTo(-14,-10);ctx.quadraticCurveTo(-20,-28,-7,-25);ctx.quadraticCurveTo(-2,-32,5,-24);ctx.quadraticCurveTo(16,-27,15,-10);ctx.quadraticCurveTo(7,-16,0,-12);ctx.quadraticCurveTo(-8,-16,-14,-10);ctx.fill();
+      ctx.strokeStyle='#5dba82';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-20);ctx.quadraticCurveTo(-2,-16,3,-21);ctx.moveTo(4,-21);ctx.quadraticCurveTo(8,-17,12,-18);ctx.stroke();
+    }
+
+    // cuerpo con forma de fruta según el poder.
+    const body=ctx.createLinearGradient(-12,-15,12,16);
+    if(power==='ember'){body.addColorStop(0,'#ffb06f');body.addColorStop(.55,'#ff795f');body.addColorStop(1,'#bc3f61');}
+    else if(power==='bubble'){body.addColorStop(0,'#bafaff');body.addColorStop(.55,'#72e4ee');body.addColorStop(1,'#477fa8');}
+    else if(power==='gale'){body.addColorStop(0,'#d8ffc1');body.addColorStop(.55,'#a8ed9c');body.addColorStop(1,'#55ad78');}
+    else {body.addColorStop(0,'#fff7fa');body.addColorStop(.6,'#f1d5ed');body.addColorStop(1,'#d59be3');}
+
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    if(power==='ember'){
+      // Pera/chile ardiente: estrecho arriba y ancho abajo.
+      ctx.moveTo(-7,-14);ctx.quadraticCurveTo(7,-17,9,-7);ctx.quadraticCurveTo(19,8,8,17);ctx.quadraticCurveTo(-10,20,-14,8);ctx.quadraticCurveTo(-13,-5,-7,-14);ctx.fill();
+    } else if(power==='bubble'){
+      // Uva burbujeante: cuerpo redondo con granulado.
+      ctx.ellipse(0,3,15,15,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#d9fbff';ctx.beginPath();ctx.arc(-7,-4,3,0,Math.PI*2);ctx.arc(7,1,2.3,0,Math.PI*2);ctx.fill();
+    } else if(power==='gale'){
+      // Hoja alargada y aerodinámica.
+      ctx.moveTo(-13,10);ctx.quadraticCurveTo(-17,-8,0,-17);ctx.quadraticCurveTo(17,-8,14,8);ctx.quadraticCurveTo(7,20,-13,10);ctx.fill();
+      ctx.strokeStyle='#efffcf';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-9,8);ctx.quadraticCurveTo(2,2,10,-10);ctx.stroke();
+    } else {
+      ctx.ellipse(0,1,14,17,0,0,Math.PI*2);ctx.fill();
+    }
+
+    // Hoja/tallo característico encima de la fruta.
+    ctx.fillStyle=pc;ctx.beginPath();ctx.moveTo(-7,-13);ctx.lineTo(-11,-23);ctx.lineTo(-1,-18);ctx.lineTo(5,-25);ctx.lineTo(5,-15);ctx.lineTo(12,-12);ctx.closePath();ctx.fill();
+
+    // cara
     ctx.fillStyle='#332c57';ctx.beginPath();ctx.ellipse(4,-1,2.1,4,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(4.7,-2.3,.7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e987a8';ctx.beginPath();ctx.ellipse(9,5,3,1.8,0,0,Math.PI*2);ctx.fill();
-    // feet
-    ctx.fillStyle='#a767c0';ctx.beginPath();ctx.ellipse(-6,16,7,4,0,0,Math.PI*2);ctx.ellipse(8,16,7,4,0,0,Math.PI*2);ctx.fill();
+    // pies
+    ctx.fillStyle=power==='ember'?'#863d63':power==='bubble'?'#477fa8':power==='gale'?'#3d815c':'#a767c0';ctx.beginPath();ctx.ellipse(-6,16,7,4,0,0,Math.PI*2);ctx.ellipse(8,16,7,4,0,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
   function frame(t){const dt=Math.min(.033,(t-lastTime)/1000||0);lastTime=t;update(dt);if(world)drawWorld();else{world=buildWorld(0);drawWorld();world=null;}requestAnimationFrame(frame);}
