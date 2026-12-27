@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#101638">
+  <link rel="icon" href="data:,">
+  <title>Estela — La ruta de las estrellas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Estela, inicio"><span class="brand-mark">✦</span><span>ESTELA<small>LA RUTA DE LAS ESTRELLAS</small></span></a>
+      <div class="top-meta"><span class="chapter-tag"><i></i> AVENTURA DE PLATAFORMAS</span><button id="soundBtn" class="icon-btn" aria-label="Activar o silenciar sonido" title="Sonido">♫</button></div>
+    </header>
+    <section class="stage-wrap" aria-label="Juego de plataformas">
+      <canvas id="game" width="960" height="540" aria-label="Juego Estela"></canvas>
+      <div class="hud" id="hud" hidden>
+        <div class="hud-left"><div class="level-label"><span id="levelIndex">MUNDO 01</span><b id="levelName">PRADERA DE LUCES</b></div><div class="health" id="health" aria-label="Energía"></div></div>
+        <div class="hud-right"><div class="star-count"><span class="star-icon">✦</span><b id="starCount">00</b><small>ESTRELLAS</small></div><div class="power-chip" id="powerChip"><span id="powerIcon">✧</span><span><small>PODER</small><b id="powerName">NINGUNO</b></span></div></div>
+      </div>
+      <div class="screen" id="titleScreen">
+        <div class="eyebrow"><span>✦</span> UNA AVENTURA DE LÚMINA <span>✦</span></div>
+        <h1>La ruta de<br><em>las estrellas</em></h1>
+        <p>El cielo perdió su brillo. Reúne poderes, encuentra el camino<br class="desktop-break"> y devuelve las estrellas a su hogar.</p>
+        <button class="primary-btn" id="startBtn">COMENZAR AVENTURA <span>→</span></button>
+        <div class="title-hint"><kbd>←</kbd><kbd>→</kbd> MOVER <span>·</span> <kbd>ESPACIO</kbd> SALTAR <span>·</span> <kbd>X</kbd> USAR PODER</div>
+      </div>
+      <div class="screen message-screen" id="messageScreen" hidden>
+        <div class="eyebrow" id="messageEyebrow">CAPÍTULO COMPLETADO</div><h2 id="messageTitle">¡Lo lograste!</h2><p id="messageText"></p><button class="primary-btn" id="messageBtn">CONTINUAR <span>→</span></button>
+      </div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </section>
+    <footer class="game-footer">
+      <div class="controls-note"><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span> o <span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span> mover <span class="sep">/</span> <kbd>ESPACIO</kbd> saltar <span class="sep">/</span> <kbd>X</kbd> poder</div>
+      <div class="footer-right"><span class="world-dot"></span> TRES MUNDOS · PODERES QUE CAMBIAN TU FORMA DE JUGAR</div>
+    </footer>
+    <nav class="touch-controls" aria-label="Controles táctiles">
+      <div class="touch-group"><button data-control="left" aria-label="Mover a la izquierda">←</button><button data-control="right" aria-label="Mover a la derecha">→</button></div>
+      <div class="touch-group"><button data-control="attack" class="touch-power" aria-label="Usar poder">✦</button><button data-control="jump" class="touch-jump" aria-label="Saltar">↑</button></div>
+    </nav>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
