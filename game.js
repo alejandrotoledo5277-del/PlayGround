@@ -31,7 +31,7 @@
       pickups: [[695,280,'gale'],[1508,348,'ember'],[2200,276,'bubble']], enemies: [[190,442,330],[550,442,775],[1020,442,1220],[1500,442,1750],[2050,442,2320],[2600,442,2840]] }
   ];
   let level = 0, mode = 'title', camera = 0, lastTime = 0, stars = 0, soundOn = false, audio;
-  let projectiles = [], particles = [], toastTimer = 0, jumpQueued = false, attackQueued = false;
+  let projectiles = [], particles = [], defeats = [], toastTimer = 0, jumpQueued = false, attackQueued = false;
   const player = { x: 55, y: 420, vx: 0, vy: 0, w: 31, h: 38, facing: 1, grounded: false, hp: 3, invuln: 0, power: null, attackWait: 0, anim: 0 };
   let world;
   function buildWorld(index) {
@@ -41,11 +41,11 @@
     for (const [a,b] of data.gaps) { if (a > cursor) solids.push({ x: cursor, y: FLOOR, w: a-cursor, h: H-FLOOR, floor: true }); cursor = b; }
     if (cursor < data.width) solids.push({ x: cursor, y: FLOOR, w: data.width-cursor, h: H-FLOOR, floor: true });
     const platforms = data.platforms.map(([x,y,w]) => ({ x,y,w,h:15 }));
-    const critters = data.enemies.map(([x,y,min,max],i) => ({ x,y,w:29,h:26,min,max,vx: i%2 ? -42 : 42,alive:true,phase:i*.8 }));
+    const critters = data.enemies.map(([x,y,min,max],i) => ({ x,y,w:29,h:26,min,max,vx: i%2 ? -42 : 42,alive:true,phase:i*.8,defeat:null }));
     return { data, solids, platforms, critters, stars: data.stars.map(([x,y]) => ({x,y,got:false,phase:x*.02})), pickups:data.pickups.map(([x,y,type])=>({x,y,type,got:false,phase:x*.01})), exit:data.width-78 };
   }
   function resetLevel(index, keepHealth=false) {
-    level=index; world=buildWorld(index); player.x=55;player.y=420;player.vx=player.vy=0;player.grounded=false;player.invuln=1.5;projectiles=[];particles=[];camera=0;
+    level=index; world=buildWorld(index); player.x=55;player.y=420;player.vx=player.vy=0;player.grounded=false;player.invuln=1.5;projectiles=[];particles=[];defeats=[];camera=0;
     if (!keepHealth) player.hp=3;
     updateHud();
   }
@@ -131,11 +131,12 @@
     for(const s of world.stars){if(!s.got&&Math.hypot(player.x+player.w/2-s.x,player.y+player.h/2-s.y)<27){s.got=true;stars++;updateHud();burst(s.x,s.y,'#ffdb82',9);beep(850,.09);}}
     for(const item of world.pickups){if(!item.got&&rectHit(player,{x:item.x-15,y:item.y-17,w:30,h:34})){item.got=true;player.power=item.type;updateHud();burst(item.x,item.y,colors[item.type],18);showToast('¡Poder nuevo: '+powers[item.type].label+'!');beep(920,.2);}}
     for(const shot of projectiles){shot.x+=shot.vx*dt;shot.phase+=dt;shot.life-=dt;
-      for(const e of world.critters){if(e.alive&&rectHit(shot,e)){e.alive=false;shot.life=0;burst(e.x+14,e.y+12,powers[shot.type].color,11);beep(560,.07);}}
+      for(const e of world.critters){if(e.alive&&rectHit(shot,e)){e.alive=false;shot.life=0;defeats.push({x:e.x+14,y:e.y+13,type:shot.type,time:0,duration:shot.type==='bubble'?.9:.7});burst(e.x+14,e.y+12,powers[shot.type].color,shot.type==='gale'?15:11);beep(560,.07);}}
       if(shot.x<camera-50||shot.x>camera+W+60)shot.life=0;
     }
     projectiles=projectiles.filter(p=>p.life>0);
     particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.life-=dt;});particles=particles.filter(p=>p.life>0);
+    defeats.forEach(effect=>effect.time+=dt);defeats=defeats.filter(effect=>effect.time<effect.duration);
     camera=Math.max(0,Math.min(d.width-W,player.x-W*.38));
     if(player.x>world.exit)nextLevel();
   }
@@ -174,11 +175,41 @@
     // foes
     for(const e of world.critters){if(!e.alive)continue;const x=e.x-camera,y=e.y+Math.sin(e.phase*5)*2;ctx.save();ctx.fillStyle='#14213c66';ctx.beginPath();ctx.ellipse(x+15,FLOOR-3,16,4,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#dd8aa9';ctx.beginPath();ctx.ellipse(x+14,y+15,14,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f7b6bf';ctx.beginPath();ctx.ellipse(x+9,y+10,5,4,-.5,0,Math.PI*2);ctx.ellipse(x+19,y+10,5,4,.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#302944';ctx.beginPath();ctx.arc(x+10,y+15,1.8,0,Math.PI*2);ctx.arc(x+19,y+15,1.8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#8f536e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+10,y+23);ctx.lineTo(x+7,y+27);ctx.moveTo(x+20,y+23);ctx.lineTo(x+23,y+27);ctx.stroke();ctx.restore();}
+    // Animaciones de impacto de cada poder.
+    for(const effect of defeats)drawDefeatEffect(effect);
     // shots
     for(const b of projectiles){const x=b.x-camera,y=b.y+Math.sin(b.phase*12)*3;ctx.save();ctx.shadowColor=powers[b.type].color;ctx.shadowBlur=15;ctx.fillStyle=powers[b.type].color;if(b.type==='bubble'){ctx.beginPath();ctx.arc(x+b.w/2,y+b.h/2,b.w/2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffffffa8';ctx.beginPath();ctx.arc(x+7,y+7,3,0,Math.PI*2);ctx.fill();}else if(b.type==='gale'){ctx.beginPath();ctx.moveTo(x,y+7);ctx.quadraticCurveTo(x+7,y-4,x+17,y+7);ctx.quadraticCurveTo(x+7,y+17,x,y+7);ctx.fill();}else{ctx.beginPath();ctx.moveTo(x,y+7);ctx.lineTo(x+8,y);ctx.lineTo(x+12,y+6);ctx.lineTo(x+18,y+4);ctx.lineTo(x+14,y+12);ctx.lineTo(x+6,y+13);ctx.closePath();ctx.fill();}ctx.restore();}
     // player
     drawPlayer();
     for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x-camera,p.y,p.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+  }
+  function drawDefeatEffect(effect){
+    const progress=Math.min(1,effect.time/effect.duration),fade=1-progress,x=effect.x-camera,y=effect.y;
+    ctx.save();ctx.globalAlpha=fade;ctx.translate(x,y);
+    if(effect.type==='ember'){
+      // El enemigo se consume en una columna de llamas y brasas.
+      ctx.shadowColor='#ff845e';ctx.shadowBlur=14;
+      for(let i=0;i<5;i++){const a=(i-2)*.38,sway=Math.sin(effect.time*24+i*2)*4,rise=progress*24;
+        ctx.fillStyle=i%2?'#ff8b57':'#ffd477';ctx.beginPath();ctx.moveTo(a*9+sway,10-rise);ctx.quadraticCurveTo(a*13+7+sway,-2-rise,a*12+sway,-18-rise);ctx.quadraticCurveTo(a*5-7+sway,-9-rise,a*9+sway,10-rise);ctx.fill();}
+      ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(0,6-progress*22,3*(1-progress*.5),0,Math.PI*2);ctx.fill();
+    } else if(effect.type==='bubble'){
+      // Una burbuja atrapa al enemigo, lo eleva y termina con un destello.
+      const radius=7+Math.sin(progress*Math.PI)*12;
+      ctx.shadowColor='#72e4ee';ctx.shadowBlur=15;ctx.fillStyle='#72e4ee55';ctx.strokeStyle='#c8faff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(0,-progress*27,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-radius*.35,-progress*27-radius*.35,2.4,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<3;i++){const a=effect.time*5+i*Math.PI*2/3,bx=Math.cos(a)*(radius+5),by=-progress*27+Math.sin(a)*(radius+5);ctx.globalAlpha=fade*(1-progress*.5);ctx.beginPath();ctx.arc(bx,by,2,0,Math.PI*2);ctx.fill();}
+      if(progress>.72){ctx.globalAlpha=fade*(progress-.72)*3.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-progress*27,4+progress*5,0,Math.PI*2);ctx.fill();}
+    } else {
+      // Una ráfaga hace girar y eleva al enemigo dentro de un remolino de hojas.
+      const spin=effect.time*17,scale=1-progress*.75;
+      ctx.translate(0,-progress*25);ctx.rotate(spin);ctx.scale(scale,scale);
+      ctx.fillStyle='#dd8aa9';ctx.beginPath();ctx.ellipse(0,0,12,10,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#302944';ctx.beginPath();ctx.arc(-4,-1,1.5,0,Math.PI*2);ctx.arc(4,-1,1.5,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#a8ed9c';ctx.lineWidth=3;ctx.shadowColor='#a8ed9c';ctx.shadowBlur=10;
+      for(let i=0;i<3;i++){const a=spin+i*Math.PI*2/3,r=17+Math.sin(effect.time*22+i)*3;ctx.beginPath();ctx.ellipse(Math.cos(a)*r,Math.sin(a)*r*.58,8,3,a,0,Math.PI*2);ctx.stroke();}
+    }
+    ctx.restore();
   }
   function drawStar(x,y,r,color){ctx.save();ctx.fillStyle=color;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();ctx.fill();ctx.restore();}
   function drawPowerOrb(x,y,type){const c=powers[type].color;ctx.save();ctx.shadowColor=c;ctx.shadowBlur=18;const g=ctx.createRadialGradient(x-5,y-7,1,x,y,18);g.addColorStop(0,'#ffffff');g.addColorStop(.24,c);g.addColorStop(1,c+'22');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,16,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(powers[type].icon,x,y+1);ctx.restore();}
